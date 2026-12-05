@@ -63,25 +63,38 @@
   function parseQuotas(text) {   // "Nigeria 100, Cameroon 20" -> [{country, quota}]
     return String(text || "").split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean).map((p) => { const m = p.match(/^(.*?)[\s:=-]*(\d{1,4})$/); return m && m[1].trim() ? { country: m[1].trim().replace(/\s+/g, " "), quota: Number(m[2]) } : null; }).filter(Boolean);
   }
+  // The two "do it now" buttons need the paid research service. Ask once whether it is switched on, so a button that cannot work is never offered.
+  async function onDemandReady() {
+    if (st.onDemand === true || st.onDemand === false) return st.onDemand;
+    try { const { data } = await sb().functions.invoke("outreach-agent", { body: { op: "status" } }); st.onDemand = !(data && data.code === "no_ai_key"); }
+    catch (_) { st.onDemand = true; }
+    return st.onDemand;
+  }
   async function campaignsHtml() {
+    const onDemand = await onDemandReady();
     const found = await q(sb().from("outreach_leads").select("campaign_id,context_id,country").not("campaign_id", "is", null).limit(10000));
     const newApp = (rootEl.__newApp = rootEl.__newApp || APPS[0][0]);
     const ctxs = st.contexts.filter((c) => c.app === newApp && c.active);
     const cards = st.campaigns.map((c) => {
       const rows = st.targets.filter((t) => t.campaign_id === c.id && t.quota > 0).map((t) => { const have = found.filter((l) => l.campaign_id === c.id && l.context_id === t.context_id && String(l.country || "").toLowerCase() === t.country.toLowerCase()).length; return `<tr><td>${esc((ctxById(t.context_id) || {}).label || "")}</td><td>${esc(t.country)}</td><td>${num(have)} of ${num(t.quota)}</td></tr>`; });
       return `<div class="rw-card"><h2>${esc(c.name)} <span class="rw-pill ${c.status === "active" ? "ok" : "warn"}">${esc(c.status)}</span></h2>
-        <p class="rw-hint">${esc(appName(c.app))} · up to ${num(c.daily_send_cap)} emails a day</p>
+        <p class="rw-hint">Application: <strong>${esc(appName(c.app))}</strong> · up to ${num(c.daily_send_cap)} emails a day</p>
         ${table(["Who", "Country", "Found"], rows, "No targets set for this campaign.")}
         <div class="rw-actions">${c.status === "active" ? `<button type="button" class="rw-btn ghost" data-act="camp-status" data-id="${c.id}" data-to="paused">Pause</button>` : `<button type="button" class="rw-btn" data-act="camp-status" data-id="${c.id}" data-to="active">Make active</button>`}
-          <button type="button" class="rw-btn ghost" data-act="agent" data-op="discover" data-id="${c.id}">Find leads</button>
-          <button type="button" class="rw-btn ghost" data-act="agent" data-op="draft" data-id="${c.id}">Write draft emails</button>
+          ${onDemand ? `<button type="button" class="rw-btn ghost" data-act="agent" data-op="discover" data-id="${c.id}">Find leads</button>
+          <button type="button" class="rw-btn ghost" data-act="agent" data-op="draft" data-id="${c.id}">Write draft emails</button>` : ""}
           <button type="button" class="rw-btn ghost" data-act="camp-review" data-id="${c.id}">Open its leads</button></div>
+        ${onDemand ? "" : `<div class="rw-note calm" data-how-leads="${c.id}">${c.status === "active"
+          ? `<strong>Leads are being looked for.</strong> The research assistant works through this list once a day, early in the morning, and adds about 6 new leads a day, each with a draft email. They arrive in the <button type="button" class="rw-link" data-tab="review">Review queue</button> for you to approve or reject.`
+          : `<strong>Nobody is looking for these leads yet, because this campaign is ${c.status === "paused" ? "paused" : "a draft"}.</strong> Press <em>Make active</em> and the research assistant starts the next morning, adding about 6 new leads a day, each with a draft email, to the <button type="button" class="rw-link" data-tab="review">Review queue</button>.`}
+          If you already have a list, you can <button type="button" class="rw-link" data-tab="review">add leads from a spreadsheet</button> straight away.</div>`}
         <p class="rw-msg" data-agent-out="${c.id}" role="status" aria-live="polite"></p></div>`;
     });
     return `<div class="rw-card"><h2>New campaign</h2>
       <form id="campNew" class="rw-form">
-        <label>Name<input id="cnName" required minlength="2" maxlength="120" placeholder="MyAfriArt artists, West Africa"></label>
         <label>Application<select id="cnApp">${APPS.map((a) => opt(a[0], a[1], newApp)).join("")}</select></label>
+        <p class="rw-hint">Choose this first: the groups you can look for below change with the application.</p>
+        <label>Name<input id="cnName" required minlength="2" maxlength="120" placeholder="${esc(appName(newApp))} partners, West Africa"></label>
         <label>Most emails to send in a day<input id="cnCap" type="number" min="1" max="200" value="30"></label>
         <fieldset><legend>Who to look for, and how many per country</legend>
           ${ctxs.map((c) => `<label class="rw-check"><input type="checkbox" data-ctx="${c.id}"> ${esc(c.label)} <span class="rw-sub">${esc(c.purpose)}</span></label>
@@ -314,7 +327,7 @@
         const { data: u } = await sb().auth.getUser();
         const made = await q(sb().from("outreach_campaigns").insert({ name: $("#cnName", form).value.trim(), app, daily_send_cap: Number($("#cnCap", form).value) || 30, created_by: u && u.user ? u.user.id : null }).select("id"));
         await q(sb().from("outreach_campaign_targets").insert(targets.map((t) => Object.assign({ campaign_id: made[0].id }, t))).select("id"));
-        await show("campaigns"); say($("#campOut", rootEl), "Campaign created as a draft. Make it active when you are ready.", "ok");
+        await show("campaigns"); say($("#campOut", rootEl), `Campaign created for ${appName(app)} as a draft. Nothing is researched or sent until you press Make active.`, "ok");
       } else if (form.id === "importForm") {
         const out = $("#imOut", rootEl), file = $("#imFile", form).files[0], camp = campById($("#imCamp", form).value), ctx = ctxById($("#imCtx", form).value);
         if (!file || !camp || !ctx) return say(out, "Choose a campaign, who they are, and a file.", "bad");
@@ -357,7 +370,13 @@
 
   async function onChange(ev) {
     const id = ev.target && ev.target.id;
-    if (id === "cnApp") { rootEl.__newApp = ev.target.value; return show("campaigns"); }
+    if (id === "cnApp") {
+      const keepName = ($("#cnName", rootEl) || {}).value || "", keepCap = ($("#cnCap", rootEl) || {}).value || "";
+      rootEl.__newApp = ev.target.value; await show("campaigns");
+      const n = $("#cnName", rootEl), c = $("#cnCap", rootEl), a = $("#cnApp", rootEl);
+      if (n) n.value = keepName; if (c && keepCap) c.value = keepCap; if (a) a.focus();
+      return;
+    }
     if (id === "rfApp" || id === "rfCamp" || id === "rfApproval") { st.filter.app = $("#rfApp", rootEl).value; st.filter.campaign = $("#rfCamp", rootEl).value; st.filter.approval = $("#rfApproval", rootEl).value; st.open = null; return show("review"); }
     if (id === "rfQ") { st.filter.q = ev.target.value; return show("review"); }
   }
