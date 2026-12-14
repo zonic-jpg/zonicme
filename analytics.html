@@ -117,8 +117,8 @@ function renderAnalytics(apps) {
   grid.removeAttribute("aria-busy");
   grid.innerHTML = `
     <div class="metric"><div class="label">Apps in the orbit</div><div class="value">${apps.length}</div><div class="sub">live products</div></div>
-    <div class="metric"><div class="label">Active users</div><div class="value">${H.fmt(totals.users)}</div><div class="sub">last 7 days</div></div>
-    <div class="metric"><div class="label">Sessions</div><div class="value">${H.fmt(totals.sessions)}</div><div class="sub">last 24 hours</div></div>
+    <div class="metric"><div class="label">Active members</div><div class="value">${H.fmt(totals.users)}</div><div class="sub">signed in, last 7 days</div></div>
+    <div class="metric"><div class="label">Visits</div><div class="value">${H.fmt(totals.visits)}</div><div class="sub">last 7 days, signed in or not</div></div>
     <div class="metric"><div class="label">Interactions</div><div class="value">${H.fmt(totals.events)}</div><div class="sub">across the suite</div></div>`;
 
   // Some apps are still being wired up to orbit reporting. Say so plainly rather
@@ -133,8 +133,8 @@ function renderAnalytics(apps) {
   }
 
   document.getElementById("orbitCharts").innerHTML =
-    H.appCompareChart(rows, "activeUsers7d", "Active users (7d) by app", { markMock: false }) +
-    H.appCompareChart(rows, "sessions24h", "Sessions (24h) by app", { markMock: false });
+    H.appCompareChart(rows, "activeUsers7d", "Active members (signed in, 7 days) by app", { markMock: false }) +
+    H.appCompareChart(rows, "visits7d", "Visits (7 days) by app", { markMock: false });
 
   const feeds = apps.map((a) => orbitCache[a.id]).filter(Boolean);
   // Operator-facing source badges stay in the admin console, not on the public hub.

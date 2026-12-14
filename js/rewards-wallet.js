@@ -62,7 +62,9 @@
     }
     return `<div class="rw-pills">${(w.apps || []).filter((a) => linked.indexOf(a.app_id) >= 0)
       .map((a) => `<span class="rw-pill ok">${esc(a.name)}</span>`).join("")}</div>
-      <p class="rw-hint">These apps have added points to your wallet.</p>`;
+      <p class="rw-hint" data-linked-note>${Number(w.account.lifetime_earned) > 0
+        ? "These apps have added points to your wallet."
+        : "These apps have recorded your activity under this email. No points have been added yet: points arrive when an activity matches a reward offer that is running. See “Ways to earn now”."}</p>`;
   }
 
   function giftHtml(w) {
@@ -174,7 +176,7 @@
         <div class="rw-stat"><div class="l">Earned so far</div><div class="v">${num(a.lifetime_earned)}</div><div class="s">Redeemed: ${num(a.lifetime_redeemed)}</div></div>
       </div>
       <div class="rw-two">
-        <div class="rw-card"><h2>Where your points come from</h2>${linkedHtml(w)}</div>
+        <div class="rw-card"><h2>${Number(a.lifetime_earned) > 0 ? "Where your points come from" : "Your connected apps"}</h2>${linkedHtml(w)}</div>
         <div class="rw-card"><h2>Ways to earn now</h2>${offersHtml(w)}</div>
       </div>
       <div class="rw-two">

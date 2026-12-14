@@ -214,12 +214,13 @@ async function renderAdminAnalytics() {
 
   document.getElementById("adminStatGrid").innerHTML = `
     <div class="stat-box"><div class="v">${totals.live}/${state.apps.length}</div><div class="l">Orbit live</div></div>
-    <div class="stat-box"><div class="v">${H.fmt(totals.users)}</div><div class="l">Users 7d</div></div>
-    <div class="stat-box"><div class="v">${H.fmt(totals.sessions)}</div><div class="l">Sessions 24h</div></div>
+    <div class="stat-box"><div class="v">${H.fmt(totals.users)}</div><div class="l">Members 7d (signed in)</div></div>
+    <div class="stat-box"><div class="v">${H.fmt(totals.visits)}</div><div class="l">Visits 7d</div></div>
     <div class="stat-box"><div class="v">${H.fmt(spanInfo.total)}</div><div class="l">Local spans</div></div>`;
 
   document.getElementById("adminOrbitCharts").innerHTML =
-    H.appCompareChart(rows, "activeUsers7d", "Active users (7d)") +
+    H.appCompareChart(rows, "activeUsers7d", "Active members (signed in, 7 days)") +
+    H.appCompareChart(rows, "visits7d", "Visits (7 days)") +
     H.appCompareChart(rows, "events", "Events by app");
 
   const feeds = state.apps.map((a) => adminOrbitCache[a.id]).filter(Boolean);

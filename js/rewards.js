@@ -11,12 +11,27 @@
   const GENERIC = "Something went wrong. Please try again in a moment.";
   const OFFLINE = "The rewards service cannot be reached right now. Please check your connection and try again.";
   const SIGN_IN = "Please sign in to continue.";
+  // [event, label, the app that sends it]
   const KNOWN_EVENTS = [
-    ["order_paid", "MyYanga: an order is paid"],
-    ["artwork_purchase_paid", "MyAfriArt: an artwork purchase is paid"],
-    ["auction_settlement_paid", "MyAfriArt: an auction win is paid"],
-    ["review_completed", "AdSpot: an ad review is completed"],
+    ["order_paid", "MyYanga: an order is paid", "myyanga"],
+    ["artwork_purchase_paid", "MyAfriArt: an artwork purchase is paid", "myafriart"],
+    ["auction_settlement_paid", "MyAfriArt: an auction win is paid", "myafriart"],
+    ["review_completed", "AdSpot: an ad review is completed", "adspot"],
   ];
+  /** Only the events a given app really sends, so a test cannot pair an app with another app's event. */
+  function eventsForApp(appId) {
+    const own = KNOWN_EVENTS.filter((e) => e[2] === appId);
+    if (appId === "demo_store") own.push(["purchase_completed", "Demo store: a test purchase", "demo_store"]);
+    return own;
+  }
+  /** Event types a rule looks at: its own event, or the list in its conditions. Empty = any event. */
+  function ruleEventTypes(rule) {
+    if (rule && rule.event_type) return [rule.event_type];
+    const all = (rule && rule.conditions && Array.isArray(rule.conditions.all)) ? rule.conditions.all : [];
+    const hit = all.find((c) => c && c.field === "event_type" && (c.op === "in" || c.op === "eq"));
+    if (!hit) return [];
+    return Array.isArray(hit.value) ? hit.value.slice() : [hit.value];
+  }
 
   function esc(s) {
     return String(s ?? "")
@@ -613,12 +628,34 @@
   }
 
   /** Draws the outcome of a "what would happen" test. steps = rows of the evaluation trace. */
-  function dryRunHtml(points, credit, steps) {
+  /** Plain-language reason a rule was looked at for a test event: where it applies, which events, what it gives. */
+  function explainRule(rule, appNameOf) {
+    if (!rule) return "";
+    const where = rule.scope === "application" ? "Applies to " + (appNameOf ? appNameOf(rule.app_id) : rule.app_id) + " only"
+      : rule.scope === "campaign" ? "Applies to one brand campaign"
+      : rule.scope === "brand" ? "Applies to one brand" : "Applies to every app";
+    const types = ruleEventTypes(rule);
+    const events = types.length ? "looks at: " + types.map((t) => eventLabel(t)).join("; ") : "looks at any event";
+    const simple = simpleOf(rule), gives = [];
+    if (simple.ok && simple.kind) {
+      const what = simple.kind.indexOf("credit") === 0 ? "gift credit" : "points";
+      if (simple.kind === "badge") gives.push("gives the badge “" + (simple.label || simple.badge) + "”");
+      else if (simple.kind === "multiplier") gives.push("multiplies points already earned by " + simple.value);
+      else if (/_fixed$/.test(simple.kind)) gives.push("gives " + num(simple.value) + " " + what);
+      else gives.push("gives " + simple.value + "% of the amount as " + what + (simple.max ? " (at most " + num(simple.max) + ")" : ""));
+      if (simple.capCount) gives.push("each person up to " + num(simple.capCount) + (Number(simple.capCount) === 1 ? " time " : " times ") + PERIOD_WORD[simple.capCountPeriod]);
+      if (simple.capPoints) gives.push("each person up to " + num(simple.capPoints) + " points " + PERIOD_WORD[simple.capPointsPeriod]);
+    }
+    return [where, events].concat(gives).join(" · ") + (rule.active === false ? " · this rule is switched off (included for this test only)" : "");
+  }
+
+  function dryRunHtml(points, credit, steps, explain) {
     const rows = (steps || []).map((s) => {
       const out = s.outcome === "awarded" ? `<span class="rw-plus">+${num(s.points)} ${s.bucket === "gift_credit" ? "gift credit" : "points"}</span>`
         : s.outcome === "badge" ? `<span class="rw-plus">badge given</span>`
         : `<span class="rw-sub">No award: ${esc(whyText(s.why))}</span>`;
-      return `<tr><td>${esc(s.rule)}${s.campaign ? `<span class="rw-sub">${esc(s.campaign)}</span>` : ""}</td><td>${out}</td></tr>`;
+      const why = typeof explain === "function" ? explain(s) : "";
+      return `<tr><td>${esc(s.rule)}${s.campaign ? `<span class="rw-sub">${esc(s.campaign)}</span>` : ""}${why ? `<span class="rw-sub" data-rule-why>Why this rule was checked: ${esc(why)}</span>` : ""}</td><td>${out}</td></tr>`;
     }).join("");
     return `<div class="rw-note calm"><strong>This is only a test. Nothing was awarded.</strong> The event would earn
       <strong>${pts(points)}</strong>${Number(credit) > 0 ? ` and <strong>${num(credit)} gift credit</strong>` : ""}.</div>
@@ -641,6 +678,7 @@
     esc, num, pts, dateTime, dateOnly, money, toLocalInput, fromLocalInput, $, $all,
     call, say, errText, withBusy, boot, start, setAccess, mountGate,
     describeRule, eventLabel, whyText, ruleFormHtml, fillRuleForm, readRuleForm, bindRuleForm, dryRunHtml,
+    eventsForApp, ruleEventTypes, explainRule,
     statusPill, demoPill, KNOWN_EVENTS, wholeNumber,
     get session() { return state.session; },
   };

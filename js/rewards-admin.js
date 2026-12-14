@@ -60,6 +60,12 @@
   }
 
   // ------------------------------------------------------------------ rules
+  /** Events offered in "Test an event": only those the chosen app sends. */
+  function testEventOptions(appId) {
+    const list = R.eventsForApp(appId);
+    return list.length ? list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")
+      : `<option value="">This app does not send reward events yet</option>`;
+  }
   function ruleRow(r, editable) {
     const where = r.scope === "campaign" ? "Campaign: " + (r.campaign || "") + (r.brand ? " (" + r.brand + ")" : "")
       : r.scope === "application" ? appName(r.app_id) : r.scope === "brand" ? "Brand: " + (r.brand || "") : "Every app";
@@ -74,6 +80,7 @@
     const all = rulesData.rules || [];
     const platform = all.filter((r) => !r.campaign_id), camp = all.filter((r) => r.campaign_id);
     const appOpts = (rulesData.apps || []).map((a) => `<option value="${esc(a.app_id)}">${esc(a.name)}${a.is_demo ? " (demo)" : ""}</option>`).join("");
+    const firstApp = ((rulesData.apps || [])[0] || {}).app_id || "";
     return `${superOnly()}
       <div class="rw-card"><div class="rw-item-head"><h2>Platform rules</h2><button type="button" class="rw-btn small" data-act="new-rule">New rule</button></div>
         <p class="rw-lead">These apply across the apps, whatever the brand. A rule that is off awards nothing. Rules run in order, lowest number first.</p>
@@ -84,10 +91,10 @@
         <p class="rw-lead">Written by brands inside their campaigns. You can switch one off here if needed; brands edit them in the Brand console.</p>
         ${camp.length ? camp.map((r) => ruleRow(r, false)).join("") : `<p class="rw-empty">No brand has written a campaign rule yet.</p>`}</div>
       <div class="rw-card"><h2>Test an event</h2>
-        <p class="rw-lead">See exactly what an example event would earn, rule by rule. Nothing is awarded by a test.</p>
+        <p class="rw-lead">See exactly what an example event would earn, rule by rule. Nothing is awarded by a test. The event list shows only what the chosen app really sends.</p>
         <form class="rw-form" id="adminDry" novalidate>
           <div class="rw-row3"><div><label for="adApp">App</label><select id="adApp">${appOpts}</select></div>
-            <div><label for="adEvent">Event</label><select id="adEvent">${R.KNOWN_EVENTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></div>
+            <div><label for="adEvent">Event</label><select id="adEvent">${testEventOptions(firstApp)}</select></div>
             <div><label for="adAmount">Amount</label><input id="adAmount" type="text" inputmode="decimal" maxlength="14" placeholder="For example 15000"></div></div>
           <label class="rw-check"><input type="checkbox" id="adOff"> <span>Include rules that are switched off, to preview them before switching on</span></label>
           <div class="rw-actions"><button class="rw-btn ghost" type="submit" id="adBtn">Run test</button></div>
@@ -372,11 +379,13 @@
       if (amount && !/^[0-9]{1,13}(\.[0-9]{1,2})?$/.test(amount)) return say(out, "Enter the amount as a number, for example 15000.", "bad");
       $("#adRes", form).innerHTML = "";
       const appId = $("#adApp", form).value, app = (rulesData.apps || []).find((a) => a.app_id === appId);
+      if (!$("#adEvent", form).value) return say(out, "This app does not send reward events yet, so there is nothing to test. Choose another app.", "bad");
       const off = $("#adOff", form).checked ? (rulesData.rules || []).filter((r) => !r.active && !r.campaign_id).map((r) => r.rule_key) : [];
       const r = await R.withBusy($("#adBtn", form), out, "Testing…", () => R.call("admin.dry_run",
         { app_id: appId, event_type: $("#adEvent", form).value, amount, assume_rules: off, is_demo: !!(app && app.is_demo) }));
       if (r) {
-        $("#adRes", form).innerHTML = r.status === "accepted" ? R.dryRunHtml(r.points_awarded, r.gift_credit_awarded, r.trace)
+        const explain = (step) => R.explainRule((rulesData.rules || []).find((x) => x.rule_key === step.rule_key), appName);
+        $("#adRes", form).innerHTML = r.status === "accepted" ? R.dryRunHtml(r.points_awarded, r.gift_credit_awarded, r.trace, explain)
           : `<p class="rw-empty">This event would not be accepted at the moment, so it would earn nothing.</p>`;
       }
     } else if (fid === "brandNew") {
@@ -429,6 +438,13 @@
   }
 
   async function onChange(ev) {
+    if (ev.target && ev.target.id === "adApp") {
+      // A different app: offer only that app's events, and clear the previous result.
+      const form = ev.target.closest("form"), sel = form && $("#adEvent", form);
+      if (sel) sel.innerHTML = testEventOptions(ev.target.value);
+      if (form) { const res = $("#adRes", form); if (res) res.innerHTML = ""; }
+      return;
+    }
     if (ev.target && ev.target.id === "monHours") {
       try { $("#adminBody", rootEl).innerHTML = monitorHtml(await R.call("admin.velocity", { hours: Number(ev.target.value) })); }
       catch (e) { $("#adminBody", rootEl).insertAdjacentHTML("afterbegin", `<div class="rw-note">${esc(R.errText(e))}</div>`); }

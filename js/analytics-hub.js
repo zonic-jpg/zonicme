@@ -239,10 +239,14 @@
    * hub_events) for every app that has reported real events.
    */
   const HUB_ALIAS = { owanbe: "owanbex", owanbex: "owanbex" };
+  /** Whole-suite figures from the hub (a person counted once across apps), or null. */
+  let suiteLive = null;
   async function overlayLiveHub(cache) {
     try {
+      // v2 separates signed-in members from visits. The first version added anonymous visits to
+      // people, so one member browsing ten times was shown as ten "active users".
       const res = await fetch(
-        "https://qdhlbplzdblcvvaaluwu.supabase.co/rest/v1/rpc/hub_app_metrics",
+        "https://qdhlbplzdblcvvaaluwu.supabase.co/rest/v1/rpc/hub_app_metrics_v2",
         {
           method: "POST",
           headers: {
@@ -255,6 +259,10 @@
       if (!res.ok) return;
       const rows = await res.json();
       (rows || []).forEach((r) => {
+        if (r && r.app === "*") {
+          suiteLive = { members7d: +r.members_7d || 0, visits7d: +r.visits_7d || 0 };
+          return;
+        }
         const id = HUB_ALIAS[r.app] || r.app;
         if (!r || !(+r.events_total > 0)) return;
         const prev = cache[id] || {};
@@ -262,7 +270,8 @@
           ...prev,
           metrics: {
             ...(prev.mock ? {} : prev.metrics || {}),
-            activeUsers7d: +r.active_7d,
+            activeUsers7d: +r.members_7d,
+            visits7d: +r.visits_7d,
             sessions24h: +r.sessions_24h,
             events: +r.events_total,
             people: +r.people,
@@ -399,15 +408,21 @@
   }
 
   function aggregateTotals(rows) {
-    const totals = { users: 0, sessions: 0, events: 0, live: 0, mockCount: 0 };
+    const totals = { users: 0, visits: 0, sessions: 0, events: 0, live: 0, mockCount: 0 };
     rows.forEach((r) => {
       if (!r.metrics || !Object.keys(r.metrics).length) return;
       totals.live++;
       if (r.mock) totals.mockCount++;
       totals.users += r.metrics.activeUsers7d || 0;
+      totals.visits += r.metrics.visits7d || 0;
       totals.sessions += r.metrics.sessions24h || 0;
       totals.events += r.metrics.events || 0;
     });
+    // Across the suite a person who used three apps is one member, not three.
+    if (suiteLive && totals.mockCount === 0) {
+      totals.users = suiteLive.members7d;
+      totals.visits = suiteLive.visits7d;
+    }
     return totals;
   }
 
