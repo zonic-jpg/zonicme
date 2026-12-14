@@ -71,6 +71,8 @@
   }
 
   async function flush() {
+    // Automated browsers (site monitors, test runs) are not visitors: report nothing for them.
+    if (global.navigator && global.navigator.webdriver) { writeBuffer([]); return { flushed: 0, remote: false }; }
     if (flushing) return { flushed: 0, remote: false };
     const spans = readBuffer();
     if (!spans.length) return { flushed: 0, remote: false };
