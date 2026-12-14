@@ -637,7 +637,8 @@
     const types = ruleEventTypes(rule);
     const events = types.length ? "looks at: " + types.map((t) => eventLabel(t)).join("; ") : "looks at any event";
     const simple = simpleOf(rule), gives = [];
-    if (simple.ok && simple.kind) {
+    // What it gives is read even when the rule has extra conditions (for example a list of events).
+    if (simple.kind) {
       const what = simple.kind.indexOf("credit") === 0 ? "gift credit" : "points";
       if (simple.kind === "badge") gives.push("gives the badge “" + (simple.label || simple.badge) + "”");
       else if (simple.kind === "multiplier") gives.push("multiplies points already earned by " + simple.value);
