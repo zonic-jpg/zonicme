@@ -9,13 +9,13 @@ const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: 
 const service = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const APPS: Record<string, { name: string; url: string; what: string }> = {
-  adspot: { name: "AdSpot", url: "https://adspotx.netlify.app", what: "a platform where real people watch and review adverts so brands learn what their audience took away" },
+  adspot: { name: "AdSpot", url: "https://adspotng.com", what: "a platform where real people watch and review adverts so brands learn what their audience took away" },
   rubba: { name: "Rubba", url: "https://myrubba.com", what: "a life-planning app that helps people in Nigeria plan goals such as saving, study, property and travel" },
-  myyanga: { name: "MyYanga", url: "https://myyangax.netlify.app", what: "an African fashion platform with brand profiles, virtual try-on and a virtual runway" },
-  myafriart: { name: "MyAfriArt", url: "https://myafriartx.netlify.app", what: "a marketplace for African art with a catalogue, auctions and room staging" },
-  owanbe: { name: "Owanbe", url: "https://owanbex.netlify.app", what: "an event-planning app for weddings and celebrations with a vendor directory" },
+  myyanga: { name: "MyYanga", url: "https://myyanga.com", what: "an African fashion platform with brand profiles, virtual try-on and a virtual runway" },
+  myafriart: { name: "MyAfriArt", url: "https://myafriart.com", what: "a marketplace for African art with a catalogue, auctions and room staging" },
+  owanbe: { name: "Owanbe", url: "https://myowanbe.com", what: "an event-planning app for weddings and celebrations with a vendor directory" },
   sydef: { name: "Sydef", url: "https://mysydef.com", what: "a membership programme with plans for individuals and packages for organisations" },
-  confirmahead: { name: "ConfirmAhead", url: "https://confirmahead.netlify.app", what: "an appointment booking and confirmation tool for small businesses" },
+  confirmahead: { name: "ConfirmAhead", url: "https://confirmahead.com", what: "an appointment booking and confirmation tool for small businesses" },
 };
 
 async function isAdmin(req: Request): Promise<boolean> {
@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
   if (!(await isAdmin(req))) return json({ ok: false, error: "This is for ZonicMe administrators." }, 403);
   const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return json({ ok: false, code: "no_ai_key", error: "The research agent is not connected yet: this project has no AI key. Leads can still be added from a spreadsheet." });
+  if (!key) return json({ ok: false, code: "no_ai_key", error: "On-demand research is not switched on for this button. Set the campaign to Active and the Creative Desk assistant researches its leads once a day (about 5:45am) and files them here for your review. You can also add leads from a spreadsheet." });
 
   const b = await req.json().catch(() => ({}));
   const sb = service();
