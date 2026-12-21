@@ -103,6 +103,7 @@
     <button type="button" class="tab" data-tab="analytics" id="analyticsTabBtn">Analytics</button>
     <button type="button" class="tab" data-tab="pricing" id="pricingTabBtn">Service pricing</button>
     <button type="button" class="tab" data-tab="users" id="usersTabBtn">Team and access</button>
+    <button type="button" class="tab" data-tab="recycle" id="recycleTabBtn">Recycle bin</button>
   </div>
 
   <div id="tab-apps">
@@ -178,6 +179,10 @@
     <div class="panel" id="usersList"></div>
   </div>
 
+  <div id="tab-recycle" class="hidden">
+    <div class="panel" id="recycleRoot"></div>
+  </div>
+
   <p class="toast" id="toast"></p>
 </div>
 
@@ -189,6 +194,7 @@
 <script src="./js/zonic-track.js"></script>
 <script src="./js/analytics-hub.js"></script>
 <script src="./js/auth.js"></script>
+<script src="./js/recycle-bin.js"></script>
 <script>
 let state = null;
 let googleCleanup = null;
@@ -647,6 +653,8 @@ document.getElementById("tabs").addEventListener("click", (e) => {
   document.getElementById("tab-analytics").classList.toggle("hidden", id !== "analytics");
   document.getElementById("tab-pricing").classList.toggle("hidden", id !== "pricing");
   document.getElementById("tab-users").classList.toggle("hidden", id !== "users");
+  document.getElementById("tab-recycle").classList.toggle("hidden", id !== "recycle");
+  if (id === "recycle") window.ZonicRecycleBin?.render(document.getElementById("recycleRoot"));
   if (id === "users") { renderUsers(); renderApprovals(); }
   if (id === "analytics") renderAdminAnalytics();
   if (id === "pricing") window.__renderServicePricing?.();
