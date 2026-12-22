@@ -124,7 +124,20 @@
     });
   }
 
+  // A small "Launching soon" tag on the right edge of the public pages (not the admin screens).
+  function addLaunchTag() {
+    try {
+      if (/(analytics|outreach|creative-desk|rewards-admin|admin)\.html$/.test(global.location.pathname) || document.getElementById("launch-soon-tag")) return;
+      const tag = document.createElement("div");
+      tag.id = "launch-soon-tag"; tag.setAttribute("data-launch-soon", ""); tag.textContent = "Launching soon";
+      tag.style.cssText = 'position:fixed;right:0;top:38%;z-index:60;pointer-events:none;-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;background:rgba(17,17,17,.8);color:#fff;font:600 10px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:10px 5px;border:1px solid rgba(255,255,255,.35);border-right:0;border-radius:6px 0 0 6px;box-shadow:0 1px 6px rgba(0,0,0,.18)';
+      const st = document.createElement("style"); st.textContent = "@media print{#launch-soon-tag{display:none!important}}";
+      document.head.appendChild(st); document.body.appendChild(tag);
+    } catch (e) { /* the tag is not essential */ }
+  }
+
   async function bootChrome() {
+    addLaunchTag();
     const yr = document.getElementById("yr");
     if (yr) yr.textContent = new Date().getFullYear();
     bindMenus();
