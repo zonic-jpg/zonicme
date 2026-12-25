@@ -400,3 +400,8 @@ html{font-size:max(16px,100%);-webkit-text-size-adjust:100%;text-size-adjust:100
 
 /* Long unbroken text typed by anyone (a link, a run of letters) wraps instead of pushing the page sideways. */
 p,dd,blockquote,li:not(nav li){overflow-wrap:anywhere}
+
+/* Square corners everywhere: buttons, inputs, chips, cards and panels are rectangular.
+   Only things that are round by nature stay round: loading spinners, radio buttons and switches. */
+*,*::before,*::after{border-radius:0!important}
+.spinner,.spin,[role="radio"],[role="switch"],[role="switch"] *,[data-round],[data-round] *{border-radius:9999px!important}
