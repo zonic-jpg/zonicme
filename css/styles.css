@@ -419,8 +419,8 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 
 /* Finger-size controls on touch screens (phones and tablets). Nothing here applies with a mouse. */
 @media (pointer:coarse){
-html footer a{min-height:40px;align-content:center}
-html .more{min-height:44px;align-content:center}
+html footer a{min-height:40px;align-content:center;padding-block:max(0px,calc((44px - 1lh)/2))}
+html .more{min-height:44px;align-content:center;padding-block:max(0px,calc((44px - 1lh)/2))}
 /* The dots keep their look; a clear border around each one widens the area a finger can hit. */
 html .gal-dot{box-sizing:content-box;border:solid transparent;border-width:18px 6px;border-radius:26px;background-clip:padding-box;margin:-18px -6px}
 }
