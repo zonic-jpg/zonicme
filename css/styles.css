@@ -421,6 +421,6 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 @media (pointer:coarse){
 html footer a{min-height:40px;align-content:center}
 html .more{min-height:44px;align-content:center}
-html .gal-dot{position:relative}
-html .gal-dot::after{content:"";position:absolute;inset:-18px -8px}
+/* The dots keep their look; a clear border around each one widens the area a finger can hit. */
+html .gal-dot{box-sizing:content-box;border:solid transparent;border-width:18px 6px;border-radius:26px;background-clip:padding-box;margin:-18px -6px}
 }
