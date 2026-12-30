@@ -424,3 +424,10 @@ html .more{min-height:44px;align-content:center}
 /* The dots keep their look; a clear border around each one widens the area a finger can hit. */
 html .gal-dot{box-sizing:content-box;border:solid transparent;border-width:18px 6px;border-radius:26px;background-clip:padding-box;margin:-18px -6px}
 }
+
+/* Finger-size controls, second pass: short words, logos and text links. Touch screens only. */
+@media (pointer:coarse){
+html .gal-dot{border-width:18px 16px;margin:-18px -6px}
+html footer a{min-width:44px}
+html .gn-logo{min-height:44px}
+}
