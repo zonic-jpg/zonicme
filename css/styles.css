@@ -416,3 +416,11 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 :focus:not(:focus-visible){outline:none}
 @media (hover:none) and (pointer:coarse){input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea{font-size:max(16px,1em)!important}}
 }
+
+/* Finger-size controls on touch screens (phones and tablets). Nothing here applies with a mouse. */
+@media (pointer:coarse){
+html footer a{min-height:40px;align-content:center}
+html .more{min-height:44px;align-content:center}
+html .gal-dot{position:relative}
+html .gal-dot::after{content:"";position:absolute;inset:-18px -8px}
+}
