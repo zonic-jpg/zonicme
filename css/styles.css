@@ -405,3 +405,14 @@ p,dd,blockquote,li:not(nav li){overflow-wrap:anywhere}
    Only things that are round by nature stay round: loading spinners, radio buttons and switches. */
 *,*::before,*::after{border-radius:0!important}
 .spinner,.spin,[role="radio"],[role="switch"],[role="switch"] *,[data-round],[data-round] *{border-radius:9999px!important}
+
+/* ZonicMe feel layer (shared by every platform): the site answers a finger the way an app does.
+   Kept in a low-priority layer, so anything a page sets for itself still wins. */
+@layer base{
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-gutter:stable}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:where(a,button,[role="button"],label,summary,select,input,textarea){touch-action:manipulation}
+:where(button,[role="button"],input[type="submit"],input[type="button"]):not(:disabled):active{filter:brightness(.92)}
+:focus:not(:focus-visible){outline:none}
+@media (hover:none) and (pointer:coarse){input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea{font-size:max(16px,1em)!important}}
+}
